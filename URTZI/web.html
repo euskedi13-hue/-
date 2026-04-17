@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urtzi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --accent: #c8f04d;
+            --text: #f0f0f0;
+            --muted: #888;
+            --border: #2a2a2a;
+            --hover: rgba(255,255,255,0.04);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-image: url('https://static.nationalgeographicla.com/files/styles/image_3200/public/nationalgeographic_1468962.jpg?w=1600');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.72);
+            z-index: 0;
+        }
+
+        #auth-screen {
+            position: fixed; inset: 0; z-index: 200;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+
+        .auth-card {
+            position: relative; z-index: 1;
+            width: 100%; max-width: 400px;
+            background: rgba(13,13,13,0.96);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(24px);
+            padding: 48px 40px 40px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .auth-card::before { content: ''; position: absolute; top: 0; left: 0; width: 60px; height: 3px; background: var(--accent); }
+
+        .auth-logo { font-family: 'Bebas Neue', sans-serif; font-size: 52px; letter-spacing: 4px; line-height: 1; margin-bottom: 8px; }
+        .auth-logo span { color: var(--accent); }
+        .auth-subtitle { color: var(--muted); font-size: 13px; font-weight: 300; margin-bottom: 36px; }
+
+        .auth-tabs { display: flex; margin-bottom: 32px; border-bottom: 1px solid var(--border); }
+
+        .auth-tab {
+            font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px;
+            color: var(--muted); background: none; border: none; cursor: pointer;
+            padding: 10px 20px 12px; position: relative; transition: color 0.2s;
+        }
+        .auth-tab.active { color: var(--text); }
+        .auth-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 20px; right: 20px; height: 2px; background: var(--accent); }
+        .auth-tab:hover { color: var(--text); }
+
+        .auth-form { display: flex; flex-direction: column; gap: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+
+        .form-input {
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            color: var(--text); font-family: 'DM Sans', sans-serif;
+            font-size: 14px; font-weight: 300; padding: 13px 16px;
+            outline: none; transition: border-color 0.2s; width: 100%;
+        }
+        .form-input:focus { border-color: var(--accent); background: rgba(200,240,77,0.03); }
+        .form-input::placeholder { color: #444; }
+
+        .btn-submit {
+            padding: 14px 28px; background: var(--accent); color: #0d0d0d;
+            font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13px;
+            letter-spacing: 0.5px; border: none; cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s; width: 100%; margin-top: 8px;
+        }
+        .btn-submit:hover { opacity: 0.85; transform: translateY(-1px); }
+
+        .auth-error { color: #ff6b6b; font-size: 12px; padding: 10px 14px; background: rgba(255,107,107,0.08); border-left: 2px solid #ff6b6b; display: none; }
+        .auth-success { color: var(--accent); font-size: 12px; padding: 10px 14px; background: rgba(200,240,77,0.08); border-left: 2px solid var(--accent); display: none; }
+
+        #app { display: none; position: relative; z-index: 1; min-height: 100vh; }
+
+        .topnav {
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 32px; height: 60px;
+            background: rgba(10,10,10,0.92); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 3px; }
+        .nav-logo span { color: var(--accent); }
+        .nav-center { display: flex; gap: 4px; }
+
+        .nav-btn {
+            display: flex; align-items: center; justify-content: center;
+            width: 44px; height: 44px; background: none; border: none;
+            cursor: pointer; color: var(--muted); border-radius: 4px;
+            transition: color 0.2s, background 0.2s; font-size: 20px; position: relative;
+            overflow: hidden;
+        }
+        .nav-btn:hover, .nav-btn.active { background: var(--hover); }
+        .nav-btn.active::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+        /* ── ICONOS DEL NAV COMO IMÁGENES ── */
+        .nav-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            object-fit: cover;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        .nav-btn:hover .nav-icon,
+        .nav-btn.active .nav-icon { opacity: 1; }
+
+        .nav-right { display: flex; align-items: center; gap: 12px; }
+        .nav-user { font-size: 13px; color: var(--muted); font-weight: 300; }
+        .nav-user strong { color: var(--accent); font-weight: 500; }
+
+        .nav-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            border: 2px solid var(--accent);
+            overflow: hidden;
+            cursor: pointer;
+            background: rgba(200,240,77,0.08);
+            transition: border-color 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 15px; color: var(--accent);
+        }
+        .nav-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .nav-avatar:hover { border-color: #e8ff6d; }
+
+        .btn-logout {
+            padding: 8px 16px; background: transparent; color: var(--muted);
+            font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: 1.5px;
+            border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; text-transform: uppercase;
+        }
+        .btn-logout:hover { border-color: var(--accent); color: var(--accent); }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeUp 0.4s ease both; }
+
+        .feed-layout { max-width: 640px; margin: 0 auto; padding: 32px 20px; }
+
+        .create-post {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            backdrop-filter: blur(12px); padding: 20px; margin-bottom: 24px; position: relative;
+        }
+        .create-post::before { content: ''; position: absolute; top: 0; left: 0; width: 40px; height: 2px; background: var(--accent); }
+        .create-post-top { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+
+        .cp-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 2px solid var(--accent);
+            overflow: hidden;
+            flex-shrink: 0;
+            background: rgba(200,240,77,0.08);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 14px; color: var(--accent);
+        }
+        .cp-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .create-textarea {
+            width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 300;
+            padding: 12px 14px; outline: none; resize: none; min-height: 80px;
+            transition: border-color 0.2s; line-height: 1.6;
+        }
+        .create-textarea:focus { border-color: var(--accent); }
+        .create-textarea::placeholder { color: #555; }
+
+        .create-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+        .create-tools { display: flex; gap: 4px; }
+
+        .tool-btn {
+            width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+            background: none; border: 1px solid var(--border); color: var(--muted);
+            cursor: pointer; font-size: 16px; transition: all 0.2s; border-radius: 3px;
+        }
+        .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        .btn-post {
+            padding: 9px 22px; background: var(--accent); color: #0d0d0d;
+            font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.5px;
+            border: none; cursor: pointer; transition: opacity 0.2s, transform 0.2s;
+        }
+        .btn-post:hover { opacity: 0.85; transform: translateY(-1px); }
+
+        .post-card {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            backdrop-filter: blur(12px); margin-bottom: 16px;
+            animation: fadeUp 0.3s ease both; position: relative; overflow: hidden;
+        }
+
+        .post-header { display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px; }
+
+        .post-avatar {
+            width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent);
+            overflow: hidden; flex-shrink: 0;
+            background: rgba(200,240,77,0.08);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 13px; color: var(--accent);
+        }
+        .post-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .post-meta { flex: 1; }
+        .post-username { font-size: 13px; font-weight: 500; }
+        .post-time { font-size: 11px; color: var(--muted); font-weight: 300; margin-top: 1px; }
+
+        .post-delete {
+            width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+            background: none; border: none; color: #555; cursor: pointer; font-size: 16px;
+            border-radius: 3px; transition: color 0.2s;
+        }
+        .post-delete:hover { color: #ff6b6b; }
+
+        .post-body { padding: 0 16px 14px; font-size: 14px; font-weight: 300; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+        .post-image { width: 100%; max-height: 420px; object-fit: cover; display: block; }
+
+        .post-actions { display: flex; gap: 4px; padding: 10px 12px; border-top: 1px solid var(--border); }
+
+        .action-btn {
+            display: flex; align-items: center; gap: 6px; padding: 7px 12px;
+            background: none; border: none; color: var(--muted); cursor: pointer;
+            font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 400;
+            border-radius: 3px; transition: all 0.2s;
+        }
+        .action-btn:hover { color: var(--text); background: var(--hover); }
+        .action-btn.liked { color: #ff6b6b; }
+
+        .comments-section { display: none; border-top: 1px solid var(--border); padding: 14px 16px; background: rgba(0,0,0,0.2); }
+        .comments-section.open { display: block; }
+
+        .comment-item { display: flex; gap: 8px; margin-bottom: 10px; align-items: flex-start; }
+
+        .comment-av {
+            width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--accent);
+            overflow: hidden; flex-shrink: 0;
+            background: rgba(200,240,77,0.08);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 10px; color: var(--accent);
+        }
+        .comment-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .comment-body { flex: 1; }
+        .comment-user { font-size: 11px; font-weight: 500; color: var(--accent); margin-right: 6px; }
+        .comment-text { font-size: 12px; font-weight: 300; line-height: 1.5; }
+
+        .comment-input-row { display: flex; gap: 8px; margin-top: 10px; }
+
+        .comment-input {
+            flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px;
+            padding: 8px 12px; outline: none; transition: border-color 0.2s;
+        }
+        .comment-input:focus { border-color: var(--accent); }
+        .comment-input::placeholder { color: #555; }
+
+        .btn-comment {
+            padding: 8px 14px; background: var(--accent); color: #0d0d0d;
+            font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 11px;
+            border: none; cursor: pointer; transition: opacity 0.2s;
+        }
+        .btn-comment:hover { opacity: 0.85; }
+
+        .empty-feed { text-align: center; padding: 60px 20px; color: var(--muted); }
+        .empty-feed .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .empty-feed p { font-size: 14px; font-weight: 300; }
+
+        .profile-page { max-width: 640px; margin: 0 auto; padding: 40px 20px; }
+
+        .profile-header-card {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            backdrop-filter: blur(12px); padding: 32px; margin-bottom: 24px; position: relative;
+        }
+        .profile-header-card::before { content: ''; position: absolute; top: 0; left: 0; width: 80px; height: 3px; background: var(--accent); }
+
+        .profile-top { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; }
+
+        .profile-av-big {
+            width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--accent);
+            overflow: hidden; flex-shrink: 0;
+            background: rgba(200,240,77,0.08);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--accent);
+        }
+        .profile-av-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .profile-info-name { font-family: 'Bebas Neue', sans-serif; font-size: 36px; letter-spacing: 2px; line-height: 1; }
+        .profile-info-sub { font-size: 13px; color: var(--muted); font-weight: 300; margin-top: 4px; }
+
+        .profile-bio-edit { display: flex; flex-direction: column; gap: 8px; }
+
+        .profile-bio-input {
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+            color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px;
+            padding: 10px 14px; outline: none; transition: border-color 0.2s; resize: none;
+        }
+        .profile-bio-input:focus { border-color: var(--accent); }
+
+        .btn-save-bio {
+            align-self: flex-end; padding: 8px 20px; background: var(--accent); color: #0d0d0d;
+            font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 12px;
+            border: none; cursor: pointer; transition: opacity 0.2s;
+        }
+        .btn-save-bio:hover { opacity: 0.85; }
+
+        .profile-bio-display {
+            font-size: 13px; font-weight: 300; color: var(--muted); line-height: 1.6;
+            cursor: pointer; padding: 4px 0;
+        }
+        .profile-bio-display:hover { color: var(--text); }
+
+        .profile-stats { display: flex; gap: 24px; padding: 20px 0 0; border-top: 1px solid var(--border); }
+        .pstat { text-align: center; }
+        .pstat-num { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--accent); display: block; }
+        .pstat-label { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+
+        .section-label { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 3px; color: var(--accent); margin-bottom: 24px; text-transform: uppercase; }
+
+        .profile-posts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+
+        .grid-post {
+            aspect-ratio: 1; background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            padding: 14px; cursor: pointer; transition: background 0.2s;
+            overflow: hidden; position: relative;
+        }
+        .grid-post:hover { background: rgba(200,240,77,0.04); }
+        .grid-post-text { font-size: 11px; font-weight: 300; color: var(--muted); text-align: center; line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+        .grid-post-overlay { position: absolute; inset: 0; background: rgba(200,240,77,0.08); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; font-size: 22px; }
+        .grid-post:hover .grid-post-overlay { opacity: 1; }
+
+        .notif-page { max-width: 640px; margin: 0 auto; padding: 40px 20px; }
+
+        .notif-card {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            backdrop-filter: blur(12px); padding: 24px; position: relative;
+        }
+        .notif-card::before { content: ''; position: absolute; top: 0; left: 0; width: 40px; height: 2px; background: var(--accent); }
+
+        .notif-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .notif-icon.like { background: rgba(255,107,107,0.15); }
+        .notif-icon.comment { background: rgba(200,240,77,0.1); }
+        .notif-text { font-size: 13px; font-weight: 300; line-height: 1.5; }
+        .notif-text strong { font-weight: 500; color: var(--accent); }
+        .notif-time { font-size: 11px; color: var(--muted); margin-left: auto; flex-shrink: 0; }
+
+        .badge { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        #img-upload { display: none; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            .profile-posts-grid { grid-template-columns: repeat(2, 1fr); }
+            .topnav { padding: 0 16px; }
+            .nav-user { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+    <div class="auth-card">
+        <div class="auth-logo">URT<span>ZI</span></div>
+        <p class="auth-subtitle">Accede a tu espacio personal</p>
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="switchTab('login')" id="tab-login">Entrar</button>
+            <button class="auth-tab" onclick="switchTab('register')" id="tab-register">Registrarse</button>
+        </div>
+        <div id="form-login" class="auth-form">
+            <div class="form-group">
+                <label class="form-label">Usuario</label>
+                <input class="form-input" type="text" id="login-user" placeholder="Tu nombre de usuario" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contraseña</label>
+                <input class="form-input" type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+            </div>
+            <div class="auth-error" id="login-error"></div>
+            <button class="btn-submit" onclick="doLogin()">Entrar →</button>
+        </div>
+        <div id="form-register" class="auth-form" style="display:none;">
+            <div class="form-group">
+                <label class="form-label">Usuario</label>
+                <input class="form-input" type="text" id="reg-user" placeholder="Elige un nombre de usuario" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contraseña</label>
+                <input class="form-input" type="password" id="reg-pass" placeholder="Mínimo 4 caracteres" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Repetir contraseña</label>
+                <input class="form-input" type="password" id="reg-pass2" placeholder="Repite la contraseña" autocomplete="new-password">
+            </div>
+            <div class="auth-error" id="reg-error"></div>
+            <div class="auth-success" id="reg-success"></div>
+            <button class="btn-submit" onclick="doRegister()">Crear cuenta →</button>
+        </div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+    <nav class="topnav">
+        <div class="nav-logo">URT<span>ZI</span></div>
+        <div class="nav-center">
+
+            <!-- ══════════════════════════════════════════
+                 ICONO INICIO: sustituye TU_IMAGEN_INICIO
+                 por la ruta de tu imagen, ej: "iconos/home.png"
+            ══════════════════════════════════════════ -->
+            <button class="nav-btn active" id="nav-feed" onclick="goPage('feed')" title="Inicio">
+                <img class="nav-icon" src="https://www.google.com/imgres?q=gatos%20meme&imgurl=https%3A%2F%2Fpreview.redd.it%2Fmeu-gato-%25C3%25A9-praticamente-o-gato-do-meme-v0-n9dleoj8dgfc1.jpg%3Fwidth%3D640%26crop%3Dsmart%26auto%3Dwebp%26s%3D52de2578fe227e639db822d551bba33c6d28a2f1&imgrefurl=https%3A%2F%2Fwww.reddit.com%2Fr%2FGatos%2Fcomments%2F1ae7qgi%2Fmeu_gato_%25C3%25A9_praticamente_o_gato_do_meme%2F%3Ftl%3Des-es&docid=oReOedTM-TUDlM&tbnid=w2Yt6ehwjEyLsM&vet=12ahUKEwjxhoDr04uTAxXYK_sDHeWsLggQM3oECCkQAA..i&w=640&h=642&hcb=2&itg=1&ved=2ahUKEwjxhoDr04uTAxXYK_sDHeWsLggQM3oECCkQAA" alt="Inicio">
+            </button>
+
+            <!-- ══════════════════════════════════════════
+                 ICONO PERFIL: sustituye TU_IMAGEN_PERFIL
+                 por la ruta de tu imagen, ej: "iconos/perfil.png"
+            ══════════════════════════════════════════ -->
+            <button class="nav-btn" id="nav-profile" onclick="goPage('profile')" title="Perfil">
+                <img class="nav-icon" src="TU_IMAGEN_PERFIL" alt="Perfil">
+            </button>
+
+            <!-- ══════════════════════════════════════════
+                 ICONO NOTIFICACIONES: sustituye TU_IMAGEN_NOTIF
+                 por la ruta de tu imagen, ej: "iconos/notif.png"
+            ══════════════════════════════════════════ -->
+            <button class="nav-btn" id="nav-notif" onclick="goPage('notif')" title="Notificaciones" style="position:relative;">
+                <img class="nav-icon" src="TU_IMAGEN_NOTIF" alt="Notificaciones">
+                <span class="badge" id="notif-badge" style="display:none;"></span>
+            </button>
+
+        </div>
+        <div class="nav-right">
+            <span class="nav-user">Hola, <strong id="nav-username"></strong></span>
+            <div class="nav-avatar" id="nav-avatar" onclick="goPage('profile')"></div>
+            <button class="btn-logout" onclick="doLogout()">Cerrar sesión</button>
+        </div>
+    </nav>
+
+    <!-- FEED -->
+    <div id="page-feed" class="page active">
+        <div class="feed-layout">
+            <div class="create-post">
+                <div class="create-post-top">
+                    <div class="cp-avatar" id="cp-avatar"></div>
+                    <textarea class="create-textarea" id="post-text" placeholder="¿Qué estás pensando?"></textarea>
+                </div>
+                <input type="file" id="img-upload" accept="image/*" onchange="handleImageUpload(event)">
+                <div id="img-preview-wrap" style="display:none; margin-bottom:10px;">
+                    <img id="img-preview" style="max-width:100%; max-height:200px; object-fit:cover; display:block;">
+                    <button onclick="clearImage()" style="margin-top:6px; padding:4px 10px; background:none; border:1px solid #555; color:var(--muted); font-size:11px; cursor:pointer; font-family:'DM Sans',sans-serif;">✕ Quitar imagen</button>
+                </div>
+                <div class="create-actions">
+                    <div class="create-tools">
+                        <button class="tool-btn" title="Añadir imagen" onclick="document.getElementById('img-upload').click()">🖼</button>
+                        <button class="tool-btn" title="Emoji" onclick="addEmoji()">😊</button>
+                    </div>
+                    <button class="btn-post" onclick="publishPost()">Publicar →</button>
+                </div>
+            </div>
+            <div id="posts-container"></div>
+            <div id="empty-feed" class="empty-feed" style="display:none;">
+                <div class="icon">📝</div>
+                <p>Aún no hay publicaciones.<br>¡Sé el primero en escribir algo!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PERFIL -->
+    <div id="page-profile" class="page">
+        <div class="profile-page">
+            <div class="profile-header-card">
+                <div class="profile-top">
+                    <div class="profile-av-big" id="prof-avatar"></div>
+                    <div>
+                        <div class="profile-info-name" id="prof-name"></div>
+                        <div class="profile-info-sub">Miembro de Urtzi</div>
+                    </div>
+                </div>
+                <div class="profile-bio-edit" id="bio-edit-mode" style="display:none;">
+                    <textarea class="profile-bio-input" id="bio-input" rows="3" placeholder="Escribe algo sobre ti..."></textarea>
+                    <button class="btn-save-bio" onclick="saveBio()">Guardar →</button>
+                </div>
+                <div class="profile-bio-display" id="bio-display" onclick="editBio()" title="Haz clic para editar">Sin bio todavía — haz clic para editar</div>
+                <div class="profile-stats">
+                    <div class="pstat"><span class="pstat-num" id="prof-posts">0</span><span class="pstat-label">Posts</span></div>
+                    <div class="pstat"><span class="pstat-num" id="prof-likes">0</span><span class="pstat-label">Likes</span></div>
+                    <div class="pstat"><span class="pstat-num" id="prof-comments">0</span><span class="pstat-label">Comentarios</span></div>
+                </div>
+            </div>
+            <div class="section-label">/ Tus publicaciones</div>
+            <div class="profile-posts-grid" id="profile-grid"></div>
+            <div id="profile-empty" style="display:none; text-align:center; padding:40px; color:var(--muted); font-size:13px; font-weight:300;">Aún no tienes publicaciones.</div>
+        </div>
+    </div>
+
+<!-- NOTIFICACIONES -->
+    <div id="page-notif" class="page">
+        <div class="notif-page">
+            <div class="section-label">/ Notificaciones</div>
+            <div class="notif-card" id="notif-list"></div>
+        </div>
+    </div>
+
+</div>
+
+<footer style="
+    position: relative;
+    z-index: 1;
+    padding: 32px 40px 48px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    backdrop-filter: blur(6px);
+    background: rgba(0,0,0,0.3);
+">
+    <span style="color: var(--muted); font-size: 13px; font-weight: 300;">© 2025 Urtzi</span>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <a href="http://192.168.1.48/SENDOA" style="display:inline-block; padding:12px 28px; background:var(--accent); color:#0d0d0d; text-decoration:none; font-family:'DM Sans',sans-serif; font-weight:500; font-size:13px; letter-spacing:0.5px; transition:opacity 0.2s, transform 0.2s;" onmouseover="this.style.opacity=0.85" onmouseout="this.style.opacity=1">
+            Ir a la página de Sendoa →
+        </a>
+        <a href="http://localhost/URTZI/blog.html" style="display:inline-block; padding:12px 28px; background:var(--accent); color:#0d0d0d; text-decoration:none; font-family:'DM Sans',sans-serif; font-weight:500; font-size:13px; letter-spacing:0.5px; transition:opacity 0.2s, transform 0.2s;" onmouseover="this.style.opacity=0.85" onmouseout="this.style.opacity=1">
+            Blog →
+        </a>
+        <a href="http://192.168.1.125/URTZI/index.html" style="display:inline-block; padding:12px 28px; background:var(--accent); color:#0d0d0d; text-decoration:none; font-family:'DM Sans',sans-serif; font-weight:500; font-size:13px; letter-spacing:0.5px; transition:opacity 0.2s, transform 0.2s;" onmouseover="this.style.opacity=0.85" onmouseout="this.style.opacity=1">
+            Página principal →
+        </a>
+    </div>
+</footer>
+
+<script>
+const S = {
+    get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+    del: k => localStorage.removeItem(k)
+};
+
+const getUsers    = () => S.get('urtzi_users') || {};
+const saveUsers   = u => S.set('urtzi_users', u);
+const getSession  = () => S.get('urtzi_session');
+const setSession  = u => S.set('urtzi_session', u);
+const clearSess   = () => S.del('urtzi_session');
+const getPosts    = () => S.get('urtzi_posts') || [];
+const savePosts   = p => S.set('urtzi_posts', p);
+const getProfiles = () => S.get('urtzi_profiles') || {};
+const saveProfiles= p => S.set('urtzi_profiles', p);
+const getNotifs   = () => S.get('urtzi_notifs') || [];
+const saveNotifs  = n => S.set('urtzi_notifs', n);
+
+let currentUser = null;
+let pendingImage = null;
+
+// ── FOTO DE PERFIL DEL USUARIO ──
+// Sustituye TU_FOTO_PERFIL por la ruta de tu foto, ej: "fotos/urtzi.jpg"
+// Esta imagen aparece en el avatar del nav, en el cuadro de crear post
+// y en todos los avatares de tus posts y comentarios
+const MI_FOTO = 'TU_FOTO_PERFIL';
+
+window.addEventListener('DOMContentLoaded', () => {
+    const s = getSession();
+    if (s) loginSuccess(s);
+});
+
+function switchTab(tab) {
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+    document.getElementById('form-login').style.display = tab === 'login' ? 'flex' : 'none';
+    document.getElementById('form-register').style.display = tab === 'register' ? 'flex' : 'none';
+    ['login-error','reg-error','reg-success'].forEach(id => document.getElementById(id).style.display = 'none');
+}
+
+function showErr(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.style.display = 'block'; }
+function showOk(id, msg)  { const el = document.getElementById(id); el.textContent = msg; el.style.display = 'block'; }
+
+function doLogin() {
+    const user = document.getElementById('login-user').value.trim();
+    const pass = document.getElementById('login-pass').value;
+    document.getElementById('login-error').style.display = 'none';
+    if (!user || !pass) { showErr('login-error', 'Rellena todos los campos.'); return; }
+    const users = getUsers();
+    if (!users[user]) { showErr('login-error', 'Usuario no encontrado.'); return; }
+    if (users[user] !== pass) { showErr('login-error', 'Contraseña incorrecta.'); return; }
+    setSession(user); loginSuccess(user);
+}
+
+function doRegister() {
+    const user = document.getElementById('reg-user').value.trim();
+    const pass = document.getElementById('reg-pass').value;
+    const pass2 = document.getElementById('reg-pass2').value;
+    document.getElementById('reg-error').style.display = 'none';
+    document.getElementById('reg-success').style.display = 'none';
+    if (!user || !pass || !pass2) { showErr('reg-error', 'Rellena todos los campos.'); return; }
+    if (user.length < 3) { showErr('reg-error', 'Usuario: mínimo 3 caracteres.'); return; }
+    if (pass.length < 4) { showErr('reg-error', 'Contraseña: mínimo 4 caracteres.'); return; }
+    if (pass !== pass2) { showErr('reg-error', 'Las contraseñas no coinciden.'); return; }
+    const users = getUsers();
+    if (users[user]) { showErr('reg-error', 'Ese nombre ya existe.'); return; }
+    users[user] = pass; saveUsers(users);
+    showOk('reg-success', `¡Cuenta "${user}" creada! Inicia sesión.`);
+    ['reg-user','reg-pass','reg-pass2'].forEach(id => document.getElementById(id).value = '');
+    setTimeout(() => switchTab('login'), 1800);
+}
+
+function setAvatar(el, ini) {
+    if (MI_FOTO && MI_FOTO !== 'TU_FOTO_PERFIL') {
+        el.innerHTML = `<img src="${MI_FOTO}" alt="${ini}">`;
+    } else {
+        el.textContent = ini;
+    }
+}
+
+function loginSuccess(username) {
+    currentUser = username;
+    const ini = username.substring(0,2).toUpperCase();
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('nav-username').textContent = username;
+    setAvatar(document.getElementById('nav-avatar'), ini);
+    setAvatar(document.getElementById('cp-avatar'), ini);
+    setAvatar(document.getElementById('prof-avatar'), ini);
+    document.getElementById('prof-name').textContent = username;
+    loadBio(); renderFeed(); updateNotifBadge();
+}
+
+function doLogout() {
+    clearSess(); currentUser = null; pendingImage = null;
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    document.getElementById('login-error').style.display = 'none';
+    goPage('feed');
+}
+
+function goPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    const nb = document.getElementById('nav-' + name);
+    if (nb) nb.classList.add('active');
+    if (name === 'profile') renderProfile();
+    if (name === 'notif') renderNotifs();
+}
+
+function handleImageUpload(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        pendingImage = ev.target.result;
+        document.getElementById('img-preview').src = pendingImage;
+        document.getElementById('img-preview-wrap').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearImage() {
+    pendingImage = null;
+    document.getElementById('img-preview-wrap').style.display = 'none';
+    document.getElementById('img-upload').value = '';
+}
+
+const emojis = ['😄','🔥','💯','🤙','👀','🌿','⚡','🎯','😎','🙌'];
+let emojiIdx = 0;
+function addEmoji() {
+    const ta = document.getElementById('post-text');
+    ta.value += emojis[emojiIdx++ % emojis.length]; ta.focus();
+}
+
+function publishPost() {
+    const text = document.getElementById('post-text').value.trim();
+    if (!text && !pendingImage) return;
+    const posts = getPosts();
+    posts.unshift({ id: Date.now(), author: currentUser, text, image: pendingImage || null, time: new Date().toISOString(), likes: [], comments: [] });
+    savePosts(posts);
+    document.getElementById('post-text').value = '';
+    clearImage(); renderFeed();
+}
+
+function renderFeed() {
+    const posts = getPosts();
+    const container = document.getElementById('posts-container');
+    const empty = document.getElementById('empty-feed');
+    if (posts.length === 0) { container.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    container.innerHTML = posts.map(p => postHTML(p)).join('');
+}
+
+function avatarHTML(author, size) {
+    const ini = author.substring(0,2).toUpperCase();
+    const isMe = author === currentUser;
+    const src = isMe && MI_FOTO && MI_FOTO !== 'TU_FOTO_PERFIL' ? MI_FOTO : null;
+    if (src) return `<img src="${src}" alt="${ini}">`;
+    return ini;
+}
+
+function postHTML(p) {
+    const liked = p.likes.includes(currentUser);
+    const canDel = p.author === currentUser;
+    const avContent = avatarHTML(p.author);
+    return `<div class="post-card" id="post-${p.id}">
+        <div class="post-header">
+            <div class="post-avatar">${avContent}</div>
+            <div class="post-meta">
+                <div class="post-username">${esc(p.author)}</div>
+                <div class="post-time">${timeAgo(p.time)}</div>
+            </div>
+            ${canDel ? `<button class="post-delete" onclick="deletePost(${p.id})">🗑</button>` : ''}
+        </div>
+        ${p.image ? `<img class="post-image" src="${p.image}" alt="">` : ''}
+        ${p.text ? `<div class="post-body">${esc(p.text)}</div>` : ''}
+        <div class="post-actions">
+            <button class="action-btn ${liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">
+                ${liked ? '❤️' : '🤍'} ${p.likes.length > 0 ? p.likes.length + ' ' : ''}Me gusta
+            </button>
+            <button class="action-btn" onclick="toggleComments(${p.id})">
+                💬 ${p.comments.length > 0 ? p.comments.length + ' ' : ''}Comentar
+            </button>
+        </div>
+        <div class="comments-section" id="cs-${p.id}">
+            <div id="clist-${p.id}">${p.comments.map(c => commentHTML(c)).join('')}</div>
+            <div class="comment-input-row">
+                <input class="comment-input" type="text" id="ci-${p.id}" placeholder="Escribe un comentario..." onkeydown="if(event.key==='Enter')addComment(${p.id})">
+                <button class="btn-comment" onclick="addComment(${p.id})">→</button>
+            </div>
+        </div>
+    </div>`;
+}
+
+function commentHTML(c) {
+    const avContent = avatarHTML(c.author);
+    return `<div class="comment-item">
+        <div class="comment-av">${avContent}</div>
+        <div class="comment-body">
+            <span class="comment-user">${esc(c.author)}</span>
+            <span class="comment-text">${esc(c.text)}</span>
+        </div>
+    </div>`;
+}
+
+function toggleLike(id) {
+    const posts = getPosts();
+    const p = posts.find(x => x.id === id); if (!p) return;
+    const idx = p.likes.indexOf(currentUser);
+    if (idx === -1) { p.likes.push(currentUser); if (p.author !== currentUser) addNotif(p.author, 'like', currentUser); }
+    else p.likes.splice(idx, 1);
+    savePosts(posts); renderFeed();
+}
+
+function toggleComments(id) {
+    const cs = document.getElementById('cs-' + id);
+    cs.classList.toggle('open');
+    if (cs.classList.contains('open')) document.getElementById('ci-' + id).focus();
+}
+
+function addComment(id) {
+    const input = document.getElementById('ci-' + id);
+    const text = input.value.trim(); if (!text) return;
+    const posts = getPosts();
+    const p = posts.find(x => x.id === id); if (!p) return;
+    p.comments.push({ author: currentUser, text, time: new Date().toISOString() });
+    if (p.author !== currentUser) addNotif(p.author, 'comment', currentUser);
+    savePosts(posts); input.value = ''; renderFeed();
+    setTimeout(() => { const cs = document.getElementById('cs-'+id); if(cs) cs.classList.add('open'); }, 10);
+}
+
+function deletePost(id) {
+    savePosts(getPosts().filter(p => p.id !== id)); renderFeed();
+}
+
+function renderProfile() {
+    const mine = getPosts().filter(p => p.author === currentUser);
+    document.getElementById('prof-posts').textContent = mine.length;
+    document.getElementById('prof-likes').textContent = mine.reduce((a,p) => a + p.likes.length, 0);
+    document.getElementById('prof-comments').textContent = mine.reduce((a,p) => a + p.comments.length, 0);
+    const grid = document.getElementById('profile-grid');
+    const empty = document.getElementById('profile-empty');
+    if (mine.length === 0) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    grid.innerHTML = mine.map(p => `
+        <div class="grid-post">
+            ${p.image ? `<img src="${p.image}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">` : ''}
+            <div class="grid-post-text">${esc(p.text || '')}</div>
+            <div class="grid-post-overlay">❤️ ${p.likes.length}</div>
+        </div>`).join('');
+}
+
+function loadBio() {
+    const bio = getProfiles()[currentUser]?.bio || '';
+    document.getElementById('bio-display').textContent = bio || 'Sin bio todavía — haz clic para editar';
+    document.getElementById('bio-input').value = bio;
+}
+
+function editBio() {
+    document.getElementById('bio-display').style.display = 'none';
+    document.getElementById('bio-edit-mode').style.display = 'flex';
+    document.getElementById('bio-input').focus();
+}
+
+function saveBio() {
+    const bio = document.getElementById('bio-input').value.trim();
+    const profiles = getProfiles();
+    if (!profiles[currentUser]) profiles[currentUser] = {};
+    profiles[currentUser].bio = bio;
+    saveProfiles(profiles);
+    document.getElementById('bio-display').textContent = bio || 'Sin bio todavía — haz clic para editar';
+    document.getElementById('bio-display').style.display = 'block';
+    document.getElementById('bio-edit-mode').style.display = 'none';
+}
+
+function addNotif(toUser, type, fromUser) {
+    if (toUser !== currentUser) return;
+    const notifs = getNotifs();
+    notifs.unshift({ type, from: fromUser, time: new Date().toISOString(), read: false });
+    if (notifs.length > 30) notifs.pop();
+    saveNotifs(notifs); updateNotifBadge();
+}
+
+function updateNotifBadge() {
+    const unread = getNotifs().filter(n => !n.read).length;
+    document.getElementById('notif-badge').style.display = unread > 0 ? 'block' : 'none';
+}
+
+function renderNotifs() {
+    const notifs = getNotifs();
+    notifs.forEach(n => n.read = true);
+    saveNotifs(notifs); updateNotifBadge();
+    const list = document.getElementById('notif-list');
+    if (notifs.length === 0) {
+        list.innerHTML = '<p style="color:var(--muted);font-size:13px;font-weight:300;padding:8px 0;">Sin notificaciones todavía.</p>';
+        return;
+    }
+    list.innerHTML = notifs.map(n => `
+        <div class="notif-item">
+            <div class="notif-icon ${n.type}">${n.type === 'like' ? '❤️' : '💬'}</div>
+            <div class="notif-text">${n.type === 'like'
+                ? `<strong>${esc(n.from)}</strong> dio like a tu publicación`
+                : `<strong>${esc(n.from)}</strong> comentó en tu publicación`}
+            </div>
+            <span class="notif-time">${timeAgo(n.time)}</span>
+        </div>`).join('');
+}
+
+function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function timeAgo(iso) {
+    const d = (Date.now() - new Date(iso)) / 1000;
+    if (d < 60) return 'ahora mismo';
+    if (d < 3600) return Math.floor(d/60) + ' min';
+    if (d < 86400) return Math.floor(d/3600) + ' h';
+    return Math.floor(d/86400) + ' d';
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('auth-screen').style.display === 'none') return;
+    const loginVisible = document.getElementById('form-login').style.display !== 'none';
+    if (loginVisible) doLogin(); else doRegister();
+});
+</script>
+</body>
+</html>
